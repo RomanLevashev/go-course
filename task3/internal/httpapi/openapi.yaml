@@ -1,0 +1,135 @@
+openapi: 3.0.3
+
+info:
+  title: Movie API
+  description: HTTP API for loading movies from an external movie service
+  version: 1.0.0
+
+servers:
+  - url: /
+
+paths:
+  /load-movies:
+    get:
+      summary: Load movies
+      description: Loads movies in the inclusive range [from, to].
+      operationId: loadMovies
+
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: First movie ID
+          schema:
+            type: integer
+            minimum: 1
+
+        - name: to
+          in: query
+          required: true
+          description: Last movie ID, must be greater than or equal to from
+          schema:
+            type: integer
+            minimum: 1
+
+      responses:
+        '200':
+          description: Movies loaded successfully
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Movie'
+
+        '207':
+          description: Movies loaded with partial errors
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoadResult'
+
+        '400':
+          description: Invalid range parameters
+
+        '502':
+          description: Failed to load movies from external service
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoadResult'
+
+        '504':
+          description: Request timeout
+
+  /last-movie:
+    get:
+      summary: Get last movie
+      description: Finds the last available movie
+      operationId: getLastMovie
+
+      responses:
+        '200':
+          description: Last movie found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Movie'
+
+        '404':
+          description: No movies found
+
+        '502':
+          description: External service error
+
+        '504':
+          description: Request timeout
+
+components:
+  schemas:
+    Movie:
+      type: object
+      required:
+        - id
+        - title
+        - year
+        - director
+      properties:
+        id:
+          type: integer
+          example: 1
+        title:
+          type: string
+          example: Interstellar
+        year:
+          type: integer
+          example: 2014
+        director:
+          type: string
+          example: Christopher Nolan
+
+    MovieError:
+      type: object
+      required:
+        - id
+        - message
+      properties:
+        id:
+          type: integer
+        message:
+          type: string
+
+    LoadResult:
+      type: object
+      required:
+        - movies
+        - errors
+      properties:
+        movies:
+          type: array
+          items:
+            $ref: '#/components/schemas/Movie'
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/MovieError'
